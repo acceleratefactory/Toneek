@@ -4,6 +4,7 @@
 
 import { adminClient } from '@/lib/supabase/admin'
 import { resolveOrderCharge } from '@/lib/orders/resolveCharge'
+import { sendWhatsAppToAdmin } from '@/lib/whatsapp/sendWhatsAppMessage'
 import { NextRequest, NextResponse } from 'next/server'
 
 export async function POST(request: NextRequest) {
@@ -72,7 +73,7 @@ export async function POST(request: NextRequest) {
         const estimatedConfirmation = inWindow ? 'within 2 hours' : 'from 8:00 AM tomorrow (WAT)'
 
         // ── Send admin WhatsApp (primary alert) ──────────────────────────────
-        await sendAdminWhatsApp(
+        await sendWhatsAppToAdmin(
             `💰 Payment claimed\n` +
             `Order: ${order.payment_reference}\n` +
             `Amount: ${order.currency} ${order.payment_amount?.toLocaleString()}\n` +
@@ -102,26 +103,6 @@ export async function POST(request: NextRequest) {
     } catch (err: any) {
         console.error('Claim sent unexpected error:', err)
         return NextResponse.json({ error: 'Unexpected server error' }, { status: 500 })
-    }
-}
-
-// ─── Admin WhatsApp ───────────────────────────────────────────────────────────
-
-async function sendAdminWhatsApp(message: string) {
-    const phone  = process.env.ADMIN_WHATSAPP_NUMBER
-    const apiUrl = process.env.WHATSAPP_API_URL
-    const apiKey = process.env.WHATSAPP_API_TOKEN
-
-    if (!phone || !apiUrl) {
-        // Not yet configured — log for visibility
-        console.log('[WhatsApp → Admin]', message)
-        return
-    }
-
-    try {
-        await fetch(`${apiUrl}?phone=${encodeURIComponent(phone)}&apikey=${apiKey}&text=${encodeURIComponent(message)}`)
-    } catch (err) {
-        console.error('WhatsApp send failed (non-fatal):', err)
     }
 }
 

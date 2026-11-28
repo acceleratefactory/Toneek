@@ -1,4 +1,5 @@
 import { adminClient } from '@/lib/supabase/admin'
+import { sendWhatsAppMessage } from '@/lib/whatsapp/sendWhatsAppMessage'
 import { NextResponse } from 'next/server'
 
 export async function GET() {
@@ -46,7 +47,7 @@ export async function GET() {
 
     // WhatsApp
     if (profile?.phone) {
-      await sendWhatsApp(profile.phone, day3_message)
+      await sendWhatsAppMessage({ phone: profile.phone, message: day3_message })
     }
 
     // Email
@@ -93,7 +94,7 @@ export async function GET() {
       `Or log it here: ${process.env.NEXT_PUBLIC_BASE_URL}/dashboard/daily-check?day=1`
 
     if (profile?.phone) {
-      await sendWhatsApp(profile.phone, day1_message)
+      await sendWhatsAppMessage({ phone: profile.phone, message: day1_message })
       sent++
     }
 
@@ -137,7 +138,7 @@ export async function GET() {
       `Or log it here: ${process.env.NEXT_PUBLIC_BASE_URL}/dashboard/daily-check?day=5`
 
     if (profile?.phone) {
-      await sendWhatsApp(profile.phone, day5_message)
+      await sendWhatsAppMessage({ phone: profile.phone, message: day5_message })
       sent++
     }
 
@@ -151,16 +152,6 @@ export async function GET() {
   }
 
   return NextResponse.json({ nudges_sent: sent })
-}
-
-async function sendWhatsApp(phone: string, message: string) {
-  const apiUrl = process.env.WHATSAPP_API_URL
-  const apiKey = process.env.WHATSAPP_API_TOKEN
-  if (!apiUrl || !apiKey) {
-    console.log(`[WhatsApp to ${phone}]: ${message}`)
-    return
-  }
-  await fetch(`${apiUrl}?phone=${phone}&apikey=${apiKey}&text=${encodeURIComponent(message)}`)
 }
 
 async function sendDay3Email({ email, name, is_full_routine, base_url }: any) {

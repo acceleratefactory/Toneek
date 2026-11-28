@@ -4,6 +4,7 @@
 // Sends 48-hour reminders at Day 16, 30, 58.
 
 import { adminClient } from '@/lib/supabase/admin'
+import { sendWhatsAppMessage } from '@/lib/whatsapp/sendWhatsAppMessage'
 import { NextRequest, NextResponse } from 'next/server'
 
 export async function GET(request: NextRequest) {
@@ -97,7 +98,7 @@ async function sendCheckinPrompt(profile: any, week: number) {
         `5 = Dramatic improvement\n\n` +
         `Or complete it here: ${base}/dashboard/checkin?week=${week}`
 
-    if (phone)  await sendWhatsApp(phone, message)
+    if (phone)  await sendWhatsAppMessage({ phone, message })
     if (email)  await sendCheckinEmail(email, name, week, false)
 }
 
@@ -112,23 +113,8 @@ async function sendCheckinReminder(profile: any, week: number) {
         (isGateWeek ? `Your next formula shipment is on hold until we hear from you.\n\n` : '') +
         `Just reply 1–5 to let us know how your skin is doing.`
 
-    if (phone)  await sendWhatsApp(phone, message)
+    if (phone)  await sendWhatsAppMessage({ phone, message })
     if (email)  await sendCheckinEmail(email, name, week, isGateWeek)
-}
-
-async function sendWhatsApp(phone: string, message: string) {
-    const apiUrl = process.env.WHATSAPP_API_URL
-    const apiKey = process.env.WHATSAPP_API_TOKEN
-
-    if (!apiUrl) {
-        console.log(`[WhatsApp → ${phone}]`, message)
-        return
-    }
-    try {
-        await fetch(`${apiUrl}?phone=${encodeURIComponent(phone)}&apikey=${apiKey}&text=${encodeURIComponent(message)}`)
-    } catch (err) {
-        console.error('[WhatsApp send failed]', err)
-    }
 }
 
 async function sendCheckinEmail(email: string, name: string, week: number, isGateWeek: boolean) {

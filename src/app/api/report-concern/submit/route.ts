@@ -8,6 +8,7 @@ import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 import { sendCustomerConcernConfirmation } from '@/lib/email/sendCustomerConcernConfirmation'
+import { sendWhatsAppToAdmin } from '@/lib/whatsapp/sendWhatsAppMessage'
 
 export async function POST(request: NextRequest) {
   try {
@@ -282,20 +283,7 @@ export async function POST(request: NextRequest) {
 
 // ── WhatsApp fire (immediate, no queue) ───────────────────────────────────────
 async function fireWhatsApp(message: string) {
-  const apiUrl  = process.env.WHATSAPP_API_URL
-  const apiKey  = process.env.WHATSAPP_API_TOKEN
-  const adminPhone = process.env.ADMIN_WHATSAPP_PHONE
-
-  if (!apiUrl || !apiKey || !adminPhone) {
-    console.log('[WhatsApp ADMIN CONCERN]:', message)
-    return
-  }
-
-  try {
-    await fetch(`${apiUrl}?phone=${adminPhone}&apikey=${apiKey}&text=${encodeURIComponent(message)}`)
-  } catch (err) {
-    console.error('Admin WhatsApp fire failed:', err)
-  }
+  await sendWhatsAppToAdmin(message)
 }
 
 // ── Admin email fire (immediate, no queue) ────────────────────────────────────

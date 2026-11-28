@@ -5,6 +5,7 @@
 
 import { adminClient } from '@/lib/supabase/admin'
 import { resolveOrderCharge } from '@/lib/orders/resolveCharge'
+import { sendWhatsAppToAdmin } from '@/lib/whatsapp/sendWhatsAppMessage'
 import { NextRequest, NextResponse } from 'next/server'
 
 export async function GET(request: NextRequest) {
@@ -50,7 +51,7 @@ export async function GET(request: NextRequest) {
         `\n\nConfirm each from your admin dashboard:\n${baseUrl}/admin`
 
     // ── Send WhatsApp to admin ─────────────────────────────────────────────
-    await sendAdminWhatsApp(message)
+    await sendWhatsAppToAdmin(message)
 
     // ── Also send a morning summary email ────────────────────────────────────
     await sendMorningSummaryEmail(pendingOrders, baseUrl)
@@ -61,27 +62,6 @@ export async function GET(request: NextRequest) {
         processed: pendingOrders.length,
         orders: pendingOrders.map(o => o.payment_reference),
     })
-}
-
-// ─── Admin WhatsApp ───────────────────────────────────────────────────────────
-
-async function sendAdminWhatsApp(message: string) {
-    const phone  = process.env.ADMIN_WHATSAPP_NUMBER
-    const apiUrl = process.env.WHATSAPP_API_URL
-    const apiKey = process.env.WHATSAPP_API_TOKEN
-
-    if (!phone || !apiUrl) {
-        console.log('[Cron WhatsApp → Admin]', message)
-        return
-    }
-
-    try {
-        await fetch(
-            `${apiUrl}?phone=${encodeURIComponent(phone)}&apikey=${apiKey}&text=${encodeURIComponent(message)}`
-        )
-    } catch (err) {
-        console.error('[Cron] WhatsApp send failed (non-fatal):', err)
-    }
 }
 
 // ─── Morning summary email ────────────────────────────────────────────────────

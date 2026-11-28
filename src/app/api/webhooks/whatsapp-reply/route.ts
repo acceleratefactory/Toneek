@@ -4,6 +4,7 @@
 // Structure varies by WhatsApp provider — parse logic is provider-agnostic.
 
 import { adminClient } from '@/lib/supabase/admin'
+import { sendWhatsAppMessage } from '@/lib/whatsapp/sendWhatsAppMessage'
 import { NextRequest, NextResponse } from 'next/server'
 import { Resend } from 'resend'
 
@@ -233,16 +234,5 @@ async function releaseHeldOrder(user_id: string, week: number) {
 }
 
 async function sendWhatsApp(phone: string, message: string) {
-    const apiUrl = process.env.WHATSAPP_API_URL
-    const apiKey = process.env.WHATSAPP_API_TOKEN
-
-    if (!apiUrl) {
-        console.log(`[WhatsApp → ${phone}]`, message)
-        return
-    }
-    try {
-        await fetch(`${apiUrl}?phone=${encodeURIComponent(phone)}&apikey=${apiKey}&text=${encodeURIComponent(message)}`)
-    } catch (err) {
-        console.error('[WhatsApp reply send failed]', err)
-    }
+    await sendWhatsAppMessage({ phone, message })
 }

@@ -12,6 +12,7 @@
 // New score is capped between 15 and 100.
 
 import { adminClient } from '@/lib/supabase/admin'
+import { sendWhatsAppToAdmin } from '@/lib/whatsapp/sendWhatsAppMessage'
 
 export async function recalculateSkinOSScore(
     user_id: string,
@@ -83,8 +84,6 @@ async function notifyAdminReformulationCandidate(
     assessment_id: string
 ) {
     const adminPhone = process.env.ADMIN_WHATSAPP_NUMBER
-    const apiUrl     = process.env.WHATSAPP_API_URL
-    const apiKey     = process.env.WHATSAPP_API_TOKEN
     const base       = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://toneek.vercel.app'
 
     const message =
@@ -94,12 +93,8 @@ async function notifyAdminReformulationCandidate(
         `Assessment flagged for review.\n` +
         `${base}/admin`
 
-    if (adminPhone && apiUrl) {
-        try {
-            await fetch(`${apiUrl}?phone=${encodeURIComponent(adminPhone)}&apikey=${apiKey}&text=${encodeURIComponent(message)}`)
-        } catch (err) {
-            console.error('[Reformulation WhatsApp failed]', err)
-        }
+    if (adminPhone) {
+        await sendWhatsAppToAdmin(message, adminPhone)
     } else {
         console.log('[Reformulation candidate]', message)
     }

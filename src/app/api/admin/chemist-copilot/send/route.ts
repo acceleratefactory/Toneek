@@ -1,6 +1,7 @@
 // src/app/api/admin/chemist-copilot/send/route.ts
 
 import { adminClient } from '@/lib/supabase/admin'
+import { sendWhatsAppMessage } from '@/lib/whatsapp/sendWhatsAppMessage'
 import { NextRequest, NextResponse } from 'next/server'
 import { Resend } from 'resend'
 
@@ -48,16 +49,8 @@ export async function POST(request: NextRequest) {
     }
 
     // 3. Send via WhatsApp
-    if (send_via === 'whatsapp' || send_via === 'both') {
-      const apiUrl = process.env.WHATSAPP_API_URL
-      const apiKey = process.env.WHATSAPP_API_TOKEN
-      
-      if (!apiUrl || !apiKey) {
-         console.warn('Skipping WhatsApp send: API URL or Token not set')
-      } else if (profile.phone) {
-        // Example integration via webhook / generic API
-        await fetch(`${apiUrl}?phone=${profile.phone}&apikey=${apiKey}&text=${encodeURIComponent(final_text)}`)
-      }
+    if ((send_via === 'whatsapp' || send_via === 'both') && profile.phone) {
+      await sendWhatsAppMessage({ phone: profile.phone, message: final_text })
     }
 
     // 4. Update the note to approved state with final text

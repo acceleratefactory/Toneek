@@ -3,6 +3,7 @@
 // via email and WhatsApp with the admin's resolution notes.
 
 import { adminClient } from '@/lib/supabase/admin'
+import { sendWhatsAppMessage } from '@/lib/whatsapp/sendWhatsAppMessage'
 import { NextRequest, NextResponse } from 'next/server'
 
 export async function POST(request: NextRequest) {
@@ -157,12 +158,7 @@ export async function POST(request: NextRequest) {
 }
 
 async function fireWhatsApp(phone: string, message: string) {
-  const apiUrl  = process.env.WHATSAPP_API_URL
-  const apiKey  = process.env.WHATSAPP_API_TOKEN
-  if (!apiUrl || !apiKey) { console.log('[WhatsApp customer]:', message); return }
-  try {
-    await fetch(`${apiUrl}?phone=${phone.replace(/\D/g, '')}&apikey=${apiKey}&text=${encodeURIComponent(message)}`)
-  } catch (err) { console.error('Customer WhatsApp failed:', err) }
+  await sendWhatsAppMessage({ phone, message })
 }
 
 async function fireCustomerEmail({ email, name, formulaCode, resolution, severity }: any) {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { adminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
+import { sendWhatsAppToAdmin } from '@/lib/whatsapp/sendWhatsAppMessage'
 import { Resend } from 'resend'
 
 export async function POST(request: NextRequest) {
@@ -53,14 +54,8 @@ export async function POST(request: NextRequest) {
 
       if (profile) {
         // WhatsApp Alert
-        if (process.env.ADMIN_WHATSAPP_NUMBER) {
-          const adminUrl = process.env.WHATSAPP_API_URL
-          const adminKey = process.env.WHATSAPP_API_TOKEN
-          if (adminUrl && adminKey) {
-            const alertMessage = `🚨 Dark Period Alert (Day ${day})\nCustomer: ${profile.full_name}\nPhone: ${profile.phone}\nStatus: Concerned (Dashboard)`
-            await fetch(`${adminUrl}?phone=${process.env.ADMIN_WHATSAPP_NUMBER}&apikey=${adminKey}&text=${encodeURIComponent(alertMessage)}`)
-          }
-        }
+        const alertMessage = `🚨 Dark Period Alert (Day ${day})\nCustomer: ${profile.full_name}\nPhone: ${profile.phone}\nStatus: Concerned (Dashboard)`
+        await sendWhatsAppToAdmin(alertMessage)
 
         // Email Alert
         if (process.env.ADMIN_EMAIL && process.env.RESEND_API_KEY) {

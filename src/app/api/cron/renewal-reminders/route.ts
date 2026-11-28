@@ -3,10 +3,10 @@ import { NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { sendRenewalEmail } from '@/lib/email/sendRenewalEmail'
 import { getPlanPriceFromDB } from '@/lib/orders/pricing'
+import { sendWhatsAppMessage } from '@/lib/whatsapp/sendWhatsAppMessage'
 
-// Dummy WhatsApp sender placeholder
 async function sendWhatsApp(phone: string, message: string) {
-  console.log(`[WhatsApp -> ${phone}]: ${message}`)
+  await sendWhatsAppMessage({ phone, message })
 }
 
 export async function GET(request: Request) {

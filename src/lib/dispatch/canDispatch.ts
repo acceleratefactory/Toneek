@@ -10,6 +10,7 @@
 // If blocked: marks order as held and notifies customer via WhatsApp.
 
 import { adminClient } from '@/lib/supabase/admin'
+import { sendWhatsAppMessage } from '@/lib/whatsapp/sendWhatsAppMessage'
 
 export interface DispatchResult {
     can_dispatch: boolean
@@ -104,18 +105,7 @@ async function holdOrder(user_id: string, reason: string) {
 }
 
 async function sendWhatsApp(phone: string, message: string) {
-    const apiUrl = process.env.WHATSAPP_API_URL
-    const apiKey = process.env.WHATSAPP_API_TOKEN
-
-    if (!apiUrl) {
-        console.log(`[WhatsApp → ${phone}]`, message)
-        return
-    }
-    try {
-        await fetch(`${apiUrl}?phone=${encodeURIComponent(phone)}&apikey=${apiKey}&text=${encodeURIComponent(message)}`)
-    } catch (err) {
-        console.error('[Dispatch WhatsApp failed]', err)
-    }
+    await sendWhatsAppMessage({ phone, message })
 }
 
 async function sendHoldEmail(email: string, name: string, reason: string) {
