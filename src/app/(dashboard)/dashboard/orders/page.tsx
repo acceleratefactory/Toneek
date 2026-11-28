@@ -69,7 +69,7 @@ export default async function OrdersPage() {
 
     const { data: orders } = await supabase
         .from('orders')
-        .select('id, payment_reference, status, payment_status, order_type, formula_code, plan_tier, payment_amount, currency, created_at, dispatched_at, delivered_at, tracking_number, tracking_url, courier, dispatch_held_reason, received_at')
+        .select('id, payment_reference, status, payment_status, order_type, formula_code, plan_tier, payment_amount, currency, delivery_fee, delivery_fee_currency, created_at, dispatched_at, delivered_at, tracking_number, tracking_url, courier, dispatch_held_reason, received_at')
         .eq('user_id', session.user.id)
         .order('created_at', { ascending: false })
 
@@ -181,8 +181,10 @@ export default async function OrdersPage() {
                                         <div className="flex justify-between items-center">
                                             <span className="text-gray-500 dark:text-gray-400 text-xs">Amount</span>
                                             <span className="text-gray-700 dark:text-gray-300 text-xs">
-                                                {order.order_type === 'free_trial' 
-                                                    ? 'Free trial' 
+                                                {order.order_type === 'free_trial'
+                                                    ? (order.delivery_fee
+                                                        ? `Free trial · ${SYMBOLS[order.delivery_fee_currency ?? order.currency] ?? ''}${Number(order.delivery_fee).toLocaleString()} delivery`
+                                                        : 'Free trial')
                                                     : `${SYMBOLS[order.currency] ?? ''}${order.payment_amount?.toLocaleString()}`
                                                 }
                                             </span>

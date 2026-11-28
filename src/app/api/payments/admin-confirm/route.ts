@@ -8,6 +8,7 @@ import { NextRequest } from 'next/server'
 import { sendWelcomeEmail } from '@/lib/email/sendWelcomeEmail'
 import { sendUpgradeEmail } from '@/lib/email/sendUpgradeEmail'
 import { getPlanDisplayName } from '@/lib/orders/pricing'
+import { resolveOrderCharge } from '@/lib/orders/resolveCharge'
 
 const html = (content: string) =>
     new Response(
@@ -51,7 +52,7 @@ export async function GET(request: NextRequest) {
     // ── Look up order — token must exist and be unused ────────────────────────
     const { data: order } = await adminClient
         .from('orders')
-        .select('id, user_id, order_type, plan_tier, plan_tier_before, payment_reference, payment_amount, currency, payment_confirm_token, payment_token_used, payment_status')
+        .select('id, user_id, order_type, plan_tier, plan_tier_before, payment_reference, payment_amount, currency, delivery_fee, delivery_fee_currency, payment_confirm_token, payment_token_used, payment_status')
         .eq('id', order_id)
         .eq('payment_confirm_token', token)
         .single()
@@ -264,6 +265,8 @@ export async function GET(request: NextRequest) {
     }
 
     // ── Return success HTML ───────────────────────────────────────────────────
+    const charge = resolveOrderCharge(order)
+
     return html(`<div class="box">
         <div class="icon">✅</div>
         <h2>Order Confirmed</h2>
@@ -273,7 +276,7 @@ export async function GET(request: NextRequest) {
         </p>
         <p style="font-size:13px;margin-top:12px;">
             <strong>Reference:</strong> ${order.payment_reference}<br/>
-            <strong>Amount:</strong> ${order.currency} ${order.payment_amount?.toLocaleString()}
+            <strong>Amount:</strong> ${charge.currency} ${charge.amount.toLocaleString()}
         </p>
         <a href="${baseUrl}/admin">Back to dashboard</a>
     </div>`)

@@ -1,6 +1,7 @@
 import { adminClient } from '@/lib/supabase/admin'
 import DashboardCharts from '@/components/admin/DashboardCharts'
 import DeliveryFeeSettings from '@/components/admin/DeliveryFeeSettings'
+import { resolveOrderCharge } from '@/lib/orders/resolveCharge'
 
 // Force the page to dynamically render
 export const dynamic = 'force-dynamic'
@@ -23,7 +24,7 @@ async function getSystemHealth() {
     adminClient.from('subscriptions').select('*', { count: 'exact', head: true })
       .eq('status', 'active'),
     adminClient.from('orders')
-      .select('id, payment_reference, payment_amount, currency, plan_tier, customer_claimed_sent_at, payment_confirm_token, user_id')
+      .select('id, payment_reference, payment_amount, currency, plan_tier, order_type, delivery_fee, delivery_fee_currency, customer_claimed_sent_at, payment_confirm_token, user_id')
       .eq('payment_status', 'pending_verification')
       .order('customer_claimed_sent_at', { ascending: true }),
     adminClient.from('production_queue')
@@ -70,7 +71,7 @@ async function getSystemHealth() {
        const { data: profile } = await adminClient.from('profiles').select('full_name').eq('id', order.user_id).single()
        if (profile?.full_name) name = profile.full_name
     }
-    return { ...order, customer_name: name }
+    return { ...order, customer_name: name, charge: resolveOrderCharge(order) }
   }))
 
   // Fetch profile names for open concern reports separately
@@ -385,7 +386,7 @@ export default async function AdminDashboardPage() {
                         <p className="text-xs text-toneek-gray mt-0.5 font-mono">{payment.payment_reference}</p>
                       </td>
                       <td className="px-6 py-4">
-                        <p className="text-sm font-medium text-gray-900">{payment.currency} {payment.payment_amount}</p>
+                        <p className="text-sm font-medium text-gray-900">{payment.charge.currency} {payment.charge.amount.toLocaleString()}</p>
                         <p className="text-xs text-gray-400 mt-0.5 whitespace-nowrap">{new Date(payment.customer_claimed_sent_at).toLocaleDateString()}</p>
                       </td>
                       <td className="px-6 py-4 text-right">

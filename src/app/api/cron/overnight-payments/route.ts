@@ -4,6 +4,7 @@
 // Secured with CRON_SECRET so only Vercel's scheduler can trigger it.
 
 import { adminClient } from '@/lib/supabase/admin'
+import { resolveOrderCharge } from '@/lib/orders/resolveCharge'
 import { NextRequest, NextResponse } from 'next/server'
 
 export async function GET(request: NextRequest) {
@@ -21,7 +22,7 @@ export async function GET(request: NextRequest) {
 
     const { data: pendingOrders, error } = await adminClient
         .from('orders')
-        .select('payment_reference, currency, payment_amount, customer_claimed_sent_at, plan_tier')
+        .select('payment_reference, currency, payment_amount, order_type, delivery_fee, delivery_fee_currency, customer_claimed_sent_at, plan_tier')
         .eq('payment_status', 'pending_verification')
         .lt('customer_claimed_sent_at', eightHoursAgo)
 
@@ -36,9 +37,10 @@ export async function GET(request: NextRequest) {
     }
 
     // ── Build summary message ─────────────────────────────────────────────────
-    const lines = pendingOrders.map(o =>
-        `• ${o.payment_reference} — ${o.currency} ${o.payment_amount?.toLocaleString()} (${o.plan_tier})`
-    )
+    const lines = pendingOrders.map(o => {
+        const charge = resolveOrderCharge(o)
+        return `• ${o.payment_reference} — ${charge.currency} ${charge.amount.toLocaleString()} (${o.plan_tier})`
+    })
 
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? 'http://localhost:3000'
 
@@ -88,13 +90,16 @@ async function sendMorningSummaryEmail(orders: any[], baseUrl: string) {
     const adminEmail = process.env.ADMIN_EMAIL
     if (!adminEmail) return
 
-    const rows = orders.map(o => `
+    const rows = orders.map(o => {
+        const charge = resolveOrderCharge(o)
+        return `
         <tr>
             <td style="padding:10px;border-bottom:1px solid #e5e7eb;">${o.payment_reference}</td>
-            <td style="padding:10px;border-bottom:1px solid #e5e7eb;">${o.currency} ${o.payment_amount?.toLocaleString()}</td>
+            <td style="padding:10px;border-bottom:1px solid #e5e7eb;">${charge.currency} ${charge.amount.toLocaleString()}</td>
             <td style="padding:10px;border-bottom:1px solid #e5e7eb;">${o.plan_tier}</td>
         </tr>
-    `).join('')
+    `
+    }).join('')
 
     try {
         const { Resend } = await import('resend')

@@ -1,11 +1,12 @@
 import { adminClient } from '@/lib/supabase/admin'
+import { resolveOrderCharge } from '@/lib/orders/resolveCharge'
 
 export const dynamic = 'force-dynamic'
 
 async function getPayments() {
   const { data: orders, error } = await adminClient
     .from('orders')
-    .select('id, payment_reference, status, payment_amount, currency, customer_claimed_sent_at, user_id, plan_tier')
+    .select('id, payment_reference, status, payment_amount, currency, plan_tier, order_type, delivery_fee, delivery_fee_currency, customer_claimed_sent_at, user_id')
     .order('customer_claimed_sent_at', { ascending: false })
 
   if (error) console.error("Error fetching payments log:", error)
@@ -31,7 +32,7 @@ async function getPayments() {
        if (profile?.whatsapp) contactDetail = profile.whatsapp
        else if (profile?.phone) contactDetail = profile.phone
     }
-    return { ...o, customer_name: name, customer_contact: contactDetail, resolved_plan_tier: PLAN_LABELS[o.plan_tier ?? ''] ?? o.plan_tier?.replace(/_/g, ' ') }
+    return { ...o, customer_name: name, customer_contact: contactDetail, resolved_plan_tier: PLAN_LABELS[o.plan_tier ?? ''] ?? o.plan_tier?.replace(/_/g, ' '), charge: resolveOrderCharge(o) }
   }))
 
   return enriched
@@ -89,7 +90,7 @@ export default async function AdminPaymentsPage() {
                      {payment.customer_contact && <div className="text-[10px] text-green-700 font-bold tracking-wider mt-0.5 uppercase">📞 {payment.customer_contact}</div>}
                    </td>
                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-bold">
-                     {payment.currency} {payment.payment_amount?.toLocaleString() || '—'}
+                     {payment.charge.amount > 0 ? `${payment.charge.currency} ${payment.charge.amount.toLocaleString()}` : '—'}
                    </td>
                    <td className="px-6 py-4 whitespace-nowrap text-xs uppercase font-semibold text-gray-500 tracking-wider">
                      {payment.resolved_plan_tier}

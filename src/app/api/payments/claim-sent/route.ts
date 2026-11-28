@@ -3,6 +3,7 @@
 // Updates order to pending_verification, notifies admin, acknowledges customer.
 
 import { adminClient } from '@/lib/supabase/admin'
+import { resolveOrderCharge } from '@/lib/orders/resolveCharge'
 import { NextRequest, NextResponse } from 'next/server'
 
 export async function POST(request: NextRequest) {
@@ -21,13 +22,19 @@ export async function POST(request: NextRequest) {
                 customer_claimed_sent_at: new Date().toISOString(),
             })
             .eq('id', order_id)
-            .select('id, user_id, payment_reference, payment_amount, payment_confirm_token, currency, plan_tier, status')
+            .select('id, user_id, payment_reference, payment_amount, payment_confirm_token, currency, plan_tier, status, order_type, delivery_fee, delivery_fee_currency')
             .single()
 
         if (updateError || !order) {
             console.error('Claim sent update error:', updateError)
             return NextResponse.json({ error: 'Order not found' }, { status: 404 })
         }
+
+        // Free-trial orders charge the delivery fee only — payment_amount stays 0 in the DB.
+        // Resolve the real charge once so every admin/customer notification shows it.
+        const charge = resolveOrderCharge(order)
+        order.payment_amount = charge.amount
+        order.currency = charge.currency
 
         // ── Resolve customer email ────────────────────────────────────────────
         // Try profile first (linked users), then fall back to assessment record

@@ -56,6 +56,7 @@ export default async function SubscriptionPage() {
         .select('payment_amount, currency, plan_tier, created_at, routine_tier')
         .eq('user_id', session.user.id)
         .eq('payment_status', 'confirmed')
+        .neq('order_type', 'free_trial')
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle()
